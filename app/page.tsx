@@ -12,7 +12,7 @@ import { Panel, Scenes, Style, Tasks, TimerSettings } from "./Panels";
 import { Sound } from "./Sound";
 import { scenes, useSession, useStudy } from "./store";
 
-const modes = { Pomodoro: TimerIcon, Countdown: Hourglass, Stopwatch: TimerReset, GalleryHorizontalEnd, Clock: Clock3, "Flip Clock": GalleryHorizontalEnd };
+const modes = { Pomodoro: TimerIcon, Countdown: Hourglass, Stopwatch: TimerReset, Clock: Clock3, "Flip Clock": GalleryHorizontalEnd } satisfies Record<Mode, typeof TimerIcon>;
 const tools = { Tasks: ListChecks, Sounds: AudioLines, Scenes: Image, Style: Palette };
 type Popup = keyof typeof tools | "Timer settings" | "Mode";
 
@@ -50,6 +50,9 @@ export default function Home() {
   useEffect(() => {
     void useStudy.persist?.rehydrate();
     void useSession.persist?.rehydrate();
+    if (!Object.hasOwn(modes, useSession.getState().mode)) {
+      useSession.setState({ mode: "Pomodoro" });
+    }
   }, []);
 
   return (
