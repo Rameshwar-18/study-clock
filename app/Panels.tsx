@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, Plus, Trash2, X } from "lucide-react";
-import { intervals, scenes, useStudy } from "./store";
+import { BellRing, Check, Plus, Trash2, X } from "lucide-react";
+import { scenes, useSession, useStudy } from "./store";
+import { idle, phases } from "./timing";
+import { enableChime, ring } from "./chime";
 
 export function Panel({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -25,24 +27,74 @@ export function Panel({ title, close, children }: { title: string; close: () => 
 }
 
 export function TimerSettings({ close }: { close: () => void }) {
-  const { durations, update } = useStudy();
+  const { durations, countdownSeconds, autoStart, chime, update } = useStudy();
+  const [error, setError] = useState(false);
+  const units = [
+    ["Hours", Math.floor(durations.Countdown / 60), 23],
+    ["Minutes", durations.Countdown % 60, 59],
+    ["Seconds", countdownSeconds, 59],
+  ] as const;
+
   return (
-    <form onSubmit={(event) => {
+    <form className="settings" onSubmit={(event) => {
       event.preventDefault();
       const data = new FormData(event.currentTarget);
       const values = { ...durations };
-      intervals.forEach((name) => { values[name] = Number(data.get(name)); });
-      update({ durations: values });
+      phases.forEach((name) => { values[name] = Number(data.get(name)); });
+      values.Countdown = Number(data.get("Hours")) * 60 + Number(data.get("Minutes"));
+      const seconds = Number(data.get("Seconds"));
+      if (!values.Countdown && !seconds) {
+        setError(true);
+        return;
+      }
+      const { phase } = useSession.getState();
+      if (values[phase] !== durations[phase]) useSession.setState({ Pomodoro: idle });
+      if (values.Countdown !== durations.Countdown || seconds !== countdownSeconds) {
+        useSession.setState({ Countdown: idle });
+      }
+      if (data.has("chime")) enableChime();
+      update({
+        durations: values, countdownSeconds: seconds,
+        autoStart: data.has("autoStart"), chime: data.has("chime"),
+      });
       close();
     }}>
-      {intervals.map((name) => (
-        <label key={name} className="mb-3 flex items-center gap-2">
-          <span className="mr-auto">{name}</span>
-          <input type="number" name={name} min={1} max={99} required defaultValue={durations[name]} />
-          <span className="text-sm text-white/70">min</span>
+      <fieldset>
+        <legend>Pomodoro <span>· minutes</span></legend>
+        {phases.map((name) => (
+          <label key={name}>{name}
+            <input type="number" name={name} min={1} max={99} required defaultValue={durations[name]} />
+          </label>
+        ))}
+      </fieldset>
+      <fieldset>
+        <legend>Countdown</legend>
+        {units.map(([name, value, max]) => (
+          <label key={name}>{name}
+            <input type="number" name={name} min={0} max={max} required defaultValue={value} />
+          </label>
+        ))}
+      </fieldset>
+      {error && <p role="alert" className="mb-4 text-sm text-rose-200">Set a countdown of at least one second.</p>}
+      <label className="flex items-center gap-3">
+        <input type="checkbox" name="autoStart" defaultChecked={autoStart} />
+        Auto-start next Pomodoro interval
+      </label>
+      <div className="my-2 flex items-center justify-between">
+        <label className="flex items-center gap-3">
+          <input type="checkbox" name="chime" defaultChecked={chime} />
+          Completion chime
         </label>
-      ))}
-      <p className="my-5 text-sm text-white/75">Changing the active duration resets its timer.</p>
+        <button type="button" className="icon-button" title="Preview chime" aria-label="Preview chime"
+          onClick={() => { enableChime(); ring(); }}><BellRing size={18} /></button>
+      </div>
+      <details>
+        <summary>Keyboard shortcuts</summary>
+        {[["Space", "Start or pause"], ["R", "Reset timer"], ["N", "Skip interval"], ["L", "Record lap"], ["F", "Fullscreen"]].map(([key, name]) => (
+          <div key={key} className="mt-2 flex items-center justify-between">{name}<kbd>{key}</kbd></div>
+        ))}
+      </details>
+      <p className="my-4 text-sm text-white/70">Changing a duration resets its timer.</p>
       <button className="primary w-full">Save settings</button>
     </form>
   );

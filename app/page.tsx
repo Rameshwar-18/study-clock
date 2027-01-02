@@ -4,14 +4,15 @@ import { useEffect, useState, type CSSProperties } from "react";
 import {
   AudioLines, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, Hourglass, Image,
   ListChecks, MapPin, Maximize, Minimize, Palette, Settings, Timer as TimerIcon,
-  TimerReset,
+  TimerReset, GalleryHorizontalEnd,
 } from "lucide-react";
-import Timer, { type Mode } from "./Timer";
+import Timer from "./Timer";
+import type { Mode } from "./timing";
 import { Panel, Scenes, Style, Tasks, TimerSettings } from "./Panels";
 import { Sound } from "./Sound";
-import { scenes, useStudy } from "./store";
+import { scenes, useSession, useStudy } from "./store";
 
-const modes = { Pomodoro: TimerIcon, Countdown: Hourglass, Stopwatch: TimerReset, Clock: Clock3 };
+const modes = { Pomodoro: TimerIcon, Countdown: Hourglass, Stopwatch: TimerReset, GalleryHorizontalEnd, Clock: Clock3, "Flip Clock": GalleryHorizontalEnd };
 const tools = { Tasks: ListChecks, Sounds: AudioLines, Scenes: Image, Style: Palette };
 type Popup = keyof typeof tools | "Timer settings" | "Mode";
 
@@ -24,7 +25,7 @@ function Fullscreen() {
   }, []);
   const label = full ? "Exit fullscreen" : "Fullscreen";
   return (
-    <button className="round glass fullscreen" aria-label={label} title={label} onClick={async () => {
+    <button className="round glass fullscreen" aria-keyshortcuts="F" aria-label={label} title={label} onClick={async () => {
       if (document.fullscreenElement) await document.exitFullscreen();
       else if (document.fullscreenEnabled) await document.documentElement.requestFullscreen();
       else {
@@ -40,13 +41,16 @@ function Fullscreen() {
 
 export default function Home() {
   const { scene, dim, accent, update } = useStudy();
-  const [mode, setMode] = useState<Mode>("Pomodoro");
+  const mode = useSession((s) => s.mode);
   const [popup, setPopup] = useState<Popup>();
   const close = () => setPopup(undefined);
   const changeScene = (delta: number) => update({ scene: (scene + delta + scenes.length) % scenes.length });
   const ModeIcon = modes[mode];
 
-  useEffect(() => { void useStudy.persist.rehydrate(); }, []);
+  useEffect(() => {
+    void useStudy.persist?.rehydrate();
+    void useSession.persist?.rehydrate();
+  }, []);
 
   return (
     <div className="workspace" style={{ "--accent": accent, "--dim": dim / 100 } as CSSProperties}>
@@ -70,7 +74,7 @@ export default function Home() {
       </header>
 
       <main aria-label={mode} className="flex flex-col items-center justify-center">
-        <Timer mode={mode} key={mode} />
+        <Timer settings={() => setPopup("Timer settings")} />
       </main>
 
       <footer>
@@ -104,7 +108,7 @@ export default function Home() {
           {popup === "Timer settings" && <TimerSettings close={close} />}
           {popup === "Mode" && Object.entries(modes).map(([name, Icon]) => (
             <button className="choice" aria-pressed={name === mode} key={name} onClick={() => {
-              setMode(name as Mode);
+              useSession.setState({ mode: name as Mode });
               close();
             }}>
               <Icon size={20} />{name}

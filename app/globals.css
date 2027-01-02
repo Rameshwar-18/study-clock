@@ -324,3 +324,144 @@ input[type=range] { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   button { transition: none; }
 }
+
+/* Timer settings */
+.settings { font-size: 15px; }
+.settings fieldset {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.settings legend { font-weight: 650; margin-bottom: 10px; }
+.settings legend span, .settings fieldset label { font-weight: 450; color: #dad5e4; font-size: 13px; }
+.settings input[type=number] {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  font-size: 16px;
+  color: #fff;
+}
+.settings details { font-size: 14px; border-block: 1px solid #ffffff21; padding: 12px 0; }
+.settings summary { cursor: pointer; }
+.settings kbd { background: #ffffff10; border: 1px solid #ffffff25; padding: 2px 8px; border-radius: 6px; }
+.completion, .edit-duration, .lap-summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 18px;
+  height: 42px;
+  font-weight: 550;
+  font-size: 14px;
+}
+.completion {
+  position: absolute;
+  top: max(78px, 11vh);
+  background-color: #211c30ed;
+  z-index: 1;
+  pointer-events: none;
+}
+.completion svg, .lap-summary svg { color: var(--accent); }
+.laps { margin-top: 24px; height: 42px; }
+.lap-summary span { font-variant-numeric: tabular-nums; }
+.lap-table { width: 100%; font-variant-numeric: tabular-nums; font-size: clamp(13px, 4vw, 15px); }
+.lap-table :is(td,th) { padding: 10px 0; text-align: right; }
+.lap-table :is(td,th):first-child { text-align: left; }
+.lap-table th { font-weight: 500; font-size: 13px; color: #d4cedf; }
+.lap-table tr { border-bottom: 1px solid #ffffff17; }
+.lap-table tbody tr:first-child { color: var(--accent); }
+.readout small {
+  font-size: .44em;
+  align-self: flex-end;
+  margin-bottom: .13em;
+  width: 1.62em;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.readout.with-hours { font-size: min(12vw, 20vh, 190px); }
+.clock-date { margin-top: 20px; font-weight: 550; font-size: clamp(15px, 2vw, 21px); }
+
+/* Each flap hinges at the seam. Only changed digits remount and animate. */
+.flip-clock {
+  display: flex;
+  gap: .12em;
+  font: 650 min(12vw, 22vh, 210px) / 1 "Manrope Variable", sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.055em;
+}
+.flip-unit {
+  position: relative;
+  perspective: 5em;
+  width: 1.48em;
+  height: 1.36em;
+  border-radius: .15em;
+  box-shadow: 0 .045em 0 #120e1c, 0 .08em .2em #0c051c60;
+}
+.flip-unit:last-child { color: var(--accent); }
+.flip-unit span {
+  position: absolute;
+  inset-inline: 0;
+  height: 50%;
+  overflow: hidden;
+  text-align: center;
+  text-indent: -.055em;
+  backface-visibility: hidden;
+  box-shadow: inset 0 0 0 1px #ffffff16;
+}
+.upper {
+  top: 0;
+  line-height: 1.36;
+  border-radius: .15em .15em 0 0;
+  background: linear-gradient(#393249,#261f33);
+  transform-origin: bottom;
+}
+.lower {
+  bottom: 0;
+  line-height: 0;
+  border-radius: 0 0 .15em .15em;
+  background: linear-gradient(#342c43,#251e32);
+  transform-origin: top;
+}
+.flip-unit::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 1px);
+  width: 100%;
+  height: 2px;
+  background: #100b1d;
+  z-index: 2;
+}
+.flaps { position: absolute; inset: 0; transform-style: preserve-3d; }
+.flaps .old { animation: hide .01s .17s forwards; }
+.flaps .front { animation: fold .18s ease-in forwards; }
+.flaps .back { animation: unfold .25s .18s ease-out both; }
+@keyframes hide { to { visibility: hidden; } }
+@keyframes fold { to { transform: rotateX(-90deg); filter: brightness(.45); } }
+@keyframes unfold { from { transform: rotateX(90deg); filter: brightness(.45); } }
+@media (prefers-reduced-motion: reduce) {
+  .flaps { display: none; }
+}
+@media (max-aspect-ratio: 4/5) {
+  .readout.with-hours { font-size: 18vw; }
+  .flip-clock { font-size: 18.5vw; }
+}
+@media (max-width: 355px) {
+  .readout:has(small):not(.with-hours) { font-size: 25vw; }
+  .settings fieldset { gap: 5px; }
+  .settings fieldset label { font-size: 12px; }
+}
+@media (max-height: 570px) {
+  .completion { top: 6px; }
+  .laps { margin-top: 8px; }
+}
+@media (max-height: 635px) {
+  dialog:has(.settings) > div { padding: 12px 18px 18px; }
+  dialog:has(.settings) h2 { font-size: 18px; }
+  dialog:has(.settings) > div > div:first-child { margin-bottom: 8px; }
+  .settings { font-size: 13px; }
+  .settings fieldset { margin-bottom: 12px; }
+  .settings legend { margin-bottom: 6px; }
+  .settings details { padding: 8px 0; }
+  .settings p { margin-block: 10px; font-size: 12px; }
+}
